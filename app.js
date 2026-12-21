@@ -346,6 +346,7 @@ function nextStep(){
   hideSheet();
   const st=LS.steps[LS.at];
   if(!st){micOff();finish();return}
+  G.heard='';
   if(st.k!=='read'&&G.running)micOff();
   const tk=LS.tk=Symbol();
   RUN[st.k](st,tk);setTimeout(prefetch,60);
@@ -529,7 +530,7 @@ RUN.spot=async(st,tk)=>{
 /* ---------- reading a word with the microphone ---------- */
 const RD={word:null,pic:null,mic:null};let letters=[],dots=[];
 RUN.read=async(st,tk)=>{
-  const w=st.w;G.item={t:w.t,v:w.v,e:w.e};G.prog=0;G.done=false;G.hint=false;G.coached=false;G.nudged=false;G.autoTaught=false;G.misses=0;G.heard='';G.shown=G.stallAt=performance.now();
+  const w=st.w;G.item={t:w.t,v:w.v,e:w.e};G.prog=0;G.done=false;G.hint=false;G.coached=false;G.nudged=false;G.autoTaught=false;G.misses=0;G.heard='';G.alNote=false;G.shown=G.stallAt=performance.now();
   teaching=false;G.step=st;warm(w.t);
   const body=newCard('','read');card.classList.add('compact');
   body.innerHTML=`<div class="pic sm"><span class="q">?</span></div><div class="w0"></div><div class="readtools"><button class="mic off" aria-label="الميكروفون">${ICONS.mic}</button></div>`;
@@ -642,6 +643,9 @@ function onTexts(cands,isFinal){
   if(k>G.prog)G.stallAt=performance.now();
   if(full){win();return}
   light(k);
+  if(isFinal&&!G.alNote&&!G.item.sentence){const tw=norm(G.item.t);
+    if(cands.some(c=>norm(c).split(' ').some(x=>x==='ال'+tw||x==='و'+tw||x==='ب'+tw))){G.alNote=true;G.stallAt=performance.now();
+      say('قريبة مرة! اقرئي الكلمة بس، بدون زيادة: '+G.item.t,'wink');return}}
   if(isFinal){const w=RD.word;if(w){w.classList.remove('nudge');void w.offsetWidth;w.classList.add('nudge')}
     if(++G.misses>=2&&!G.autoTaught&&!teaching){G.autoTaught=true;setTimeout(()=>teach(true),500)}}
 }
