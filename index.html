@@ -106,6 +106,8 @@ svg{display:block}
 .node .crowns i.on{background:var(--gold)}
 .node.cur .ring{position:absolute;top:calc(var(--u)*-.9);width:calc(var(--u)*9.4);height:calc(var(--u)*9.4);border-radius:50%;transform:translateX(var(--x));
   background:conic-gradient(var(--uc) var(--p),#e5e5e5 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%)}
+.node.fresh .nb{animation:freshIn .9s var(--spring) both .35s}
+@keyframes freshIn{0%{transform:translateX(var(--x)) scale(.4);filter:grayscale(1)}60%{transform:translateX(var(--x)) scale(1.18)}100%{transform:translateX(var(--x)) scale(1)}}
 .node .tip{position:absolute;top:calc(var(--u)*-4.6);z-index:2;transform:translateX(var(--x));background:#fff;border:2px solid var(--line);color:var(--uc);
   border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*.6) calc(var(--u)*1.4);font-size:calc(var(--u)*1.8);white-space:nowrap;animation:tipb 1.8s ease-in-out infinite;pointer-events:none}
 .node .tip::after{content:"";position:absolute;left:50%;bottom:calc(var(--u)*-.75);width:calc(var(--u)*1.2);height:calc(var(--u)*1.2);background:#fff;border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}

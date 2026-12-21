@@ -243,12 +243,12 @@ function drawHome(){
     const w=h('div','unit',`<div class="uh" style="--uc:#ff9600;--ud:#e08600;cursor:pointer"><div><small>تمرين خاص</small><b>نتقن ${weak.map(c=>C.letter(c).name).join(' و')}</b></div><span class="ls">${weak.join(' ')}</span></div>`);
     w.style.position='relative';w.onclick=()=>{sTap();startLesson({id:'X',type:'practice',letters:weak})};path.prepend(w);
   }
-  HOMECUR=curEl;
+  HOMECUR=curEl;if(FRESH&&curEl){FRESH=false;curEl.classList.add('fresh');const ce=curEl;setTimeout(()=>{sGood()},500);setTimeout(()=>ce.classList.remove('fresh'),1600)}
   requestAnimationFrame(()=>{if(curEl){path.style.scrollBehavior='auto';path.scrollTop=curEl.offsetTop+curEl.parentNode.offsetTop-path.clientHeight*.42;path.style.scrollBehavior=''}});
 }
 $('#backCur').onclick=()=>{sTap();const p=$('#path');if(HOMECUR)p.scrollTo({top:HOMECUR.offsetTop+HOMECUR.parentNode.offsetTop-p.clientHeight*.42,behavior:'smooth'})};
 $('#pracBtn').onclick=()=>{sTap();if(cur==='home')startLesson({id:'F',type:'mix'})};
-let HOMECUR=null;
+let HOMECUR=null,FRESH=false;
 $('#path').addEventListener('scroll',()=>{const p=$('#path'),b=$('#backCur');if(!HOMECUR||!b)return;const y=HOMECUR.offsetTop+HOMECUR.parentNode.offsetTop-p.scrollTop;b.hidden=!(y<-40||y>p.clientHeight-80)},{passive:true});
 function homeTalk(){
   BUB=$('#homeTx');const i=curIndex(),n=C.PATH[i],weak=weakLetters();
@@ -394,6 +394,8 @@ function sheet(ok,title,sub,label){
 }
 function hideSheet(){$('#sheet').classList.remove('show');if(LS&&LS.cheer){const c=LS.cheer;LS.cheer=null;say(c[0],c[1])}}
 
+const countUp=(el,to,pre,post)=>{const t0=performance.now(),d=900;el.textContent=pre+0+post;
+  const f=t=>{const k=Math.min(1,(t-t0-350)/d);if(k>0)el.textContent=pre+Math.round(to*(1-Math.pow(1-k,3)))+post;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)};
 let RES_AGAIN=null;
 async function finish(){
   const n=LS.n;G.reading=false;hush();
@@ -414,14 +416,14 @@ async function finish(){
   if(unitDone)$('#resT').textContent='خلّصتِ '+C.UNIT_NAMES[n.unit]+'! 🏆';else
   if(again)$('#resT').textContent='نعيده مرة ثانية ونصير أشطر؟';else
   $('#resT').textContent=stars===3?'ممتاز! درس كامل بدون أخطاء':stars===2?'أحسنتِ! خلّصتِ الدرس':'خلّصتِ الدرس! كل مرة تصيرين أشطر';
-  $('#resXp').textContent='+'+xp;$('#resAcc').textContent=Math.round(r*100)+'%';$('#resTime').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
+  countUp($('#resXp'),xp,'+','');countUp($('#resAcc'),Math.round(r*100),'','%');$('#resTime').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   BUB=null;show('result');Sara.set(again?'cando':stars===3?'love':'celebrate');if(!again)sWin();
   if(!again)setTimeout(()=>confetti(innerWidth/2,innerHeight*.3,90),250);
   if(again){say('قربنا! نعيد هذا الدرس مرة وحدة ونفتح اللي بعده','cando')}else
   if(unitDone){setTimeout(()=>confetti(innerWidth*.25,innerHeight*.4,70),900);setTimeout(()=>confetti(innerWidth*.75,innerHeight*.4,70),1300);say('يا سلام! خلّصتِ '+C.UNIT_NAMES[n.unit]+' كاملة! فخورة فيكِ مرة','love')}else
   say(stars===3?'واو! أنتِ بطلة! ثلاث نجوم':stars===2?'برافو عليكِ! فخورة فيكِ':'خلّصتِ الدرس! كل ما نتمرن نصير أشطر',stars===3?'love':'celebrate');
 }
-$('#resGo').onclick=()=>{sTap();if(RES_AGAIN){const r=RES_AGAIN;RES_AGAIN=null;startLesson(r.n,r.i)}else goHome()};
+$('#resGo').onclick=()=>{sTap();if(RES_AGAIN){const r=RES_AGAIN;RES_AGAIN=null;startLesson(r.n,r.i)}else{FRESH=true;goHome()}};
 
 /* every button shows a picture too, so she knows what it does before she can read */
 const BI={go:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
