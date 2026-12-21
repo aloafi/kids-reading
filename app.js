@@ -121,6 +121,22 @@ const HV={ok:null,fails:0};
 const hvReady=fetch('/api/tts?probe=1',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>{HV.ok=!!j.ready}).catch(()=>{HV.ok=false});
 const HVA=new Audio();HVA.preload='auto';
 const ttsUrl=t=>'/api/tts?k=4&v='+(S.voice==='m'?'m':'f')+'&t='+encodeURIComponent(speakable(t));
+/* Sara's voice plays through Web Audio (the same sound engine woken by the first tap): steadier on iPhone/iPad than an <audio> tag */
+const VC=new Map();
+async function voiceBuf(t){
+  if(VC.has(t))return VC.get(t);
+  const p=(async()=>{const r=await fetch(ttsUrl(t));if(!r.ok)throw new Error('tts '+r.status);const ab=await r.arrayBuffer();
+    ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    return await new Promise((ok,no)=>ac.decodeAudioData(ab,ok,no))})();
+  VC.set(t,p);p.catch(()=>VC.delete(t));if(VC.size>80)VC.delete(VC.keys().next().value);return p;
+}
+let curSrc=null;
+async function waSay1(t){
+  const buf=await Promise.race([voiceBuf(t),wait(15000).then(()=>{throw new Error('slow')})]);
+  if(ac.state==='suspended')await ac.resume();
+  return new Promise(res=>{const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=1;s.buffer=buf;s.connect(g).connect(ac.destination);curSrc=s;
+    s.onended=()=>{if(curSrc===s)curSrc=null;res()};s.start();setTimeout(res,buf.duration*1000+1500)});
+}
 function hvSay1(t){
   return new Promise((res,rej)=>{
     let started=false,over=false;
@@ -144,7 +160,7 @@ function say(t,mood,show){
       if(HV.ok===null)await Promise.race([hvReady,wait(1500)]);
       const st=speakable(t);
       /* only Sara's own voice: if a line fails, try again once; never switch to the robotic browser voice */
-      if(HV.ok!==false&&st){try{await hvSay1(st)}catch(e){if(tk===sayTk){await wait(250);try{await hvSay1(st)}catch(e2){await wait(300+st.length*60)}}}}
+      if(HV.ok!==false&&st){try{await waSay1(st)}catch(e){if(tk===sayTk){try{await hvSay1(st)}catch(e2){await wait(300+st.length*60)}}}}
       else await wait(400+(st||t).length*80);
     }finally{
       if(--talkN===0){G.speaking=false;G.ignoreUntil=performance.now()+550;G.resFrom=G.resLen;AZ.final='';EL.final='';Sara.talk(false)}
@@ -152,8 +168,8 @@ function say(t,mood,show){
   });
   sayQ=p.catch(()=>{});return p;
 }
-function hush(){sayTk++;try{HVA.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}Sara.talk(false)}
-function warm(t){if(HV.ok){const s=speakable(t);if(s)fetch(ttsUrl(s)).catch(()=>{})}}
+function hush(){sayTk++;try{curSrc&&curSrc.stop()}catch(e){}curSrc=null;try{HVA.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}Sara.talk(false)}
+function warm(t){if(HV.ok){const s=speakable(t);if(s)voiceBuf(s).catch(()=>{})}}
 
 const PRAISE=['أحسنتِ!','رائع يا بطلة!','ممتازة!','شاطرة!','برافو عليكِ!','واو، كفو!','أنتِ نجمة!','صح عليكِ!'];
 const PRAISE_M=['cheer','correct','clap','star','proud','wink','hearts','celebrate'];
@@ -659,6 +675,7 @@ Sara.mount($('#startSara'));Sara.set('wave');
 Sara.mount($('#homeSara'));
 $('#go').onclick=async()=>{
   tone(660,.08,'sine',.12);
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const b=ac.createBuffer(1,1,22050),x=ac.createBufferSource();x.buffer=b;x.connect(ac.destination);x.start(0)}catch(e){}
   try{const us=ttsUrl('أهلاً');HVA.muted=true;HVA.src=us;const pp=HVA.play();pp&&pp.then(()=>{HVA.pause();HVA.muted=false}).catch(()=>{HVA.muted=false})}catch(e){}
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
   drawHome();show('home');BUB=$('#homeTx');
