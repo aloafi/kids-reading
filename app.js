@@ -316,6 +316,7 @@ function newCard(title,mood){
   card=h('div','card enter');
   card.innerHTML=(title?`<div class="ttl">${title}</div>`:'')+`<div class="talkrow"><div class="s"></div><div class="bubble"><span class="tx"></span></div></div><div class="body"></div>`;
   const sb=card.querySelector('.s');Sara.mount(sb);
+  sb.onclick=()=>{if(G.speaking)return;Sara.set('giggle',900);tone(880,.07,'sine',.1);tone(1100,.09,'sine',.1,.09);if(lastLine)setTimeout(()=>say(lastLine),450)};
   BUB=card.querySelector('.bubble');
   st.appendChild(card);requestAnimationFrame(()=>requestAnimationFrame(()=>card.classList.remove('enter')));
   if(old){old.classList.add('leave');setTimeout(()=>old.remove(),520)}
@@ -352,7 +353,8 @@ function prefetch(){if(!LS||!HV.ok)return;for(let j=LS.at;j<=LS.at+2;j++){const 
 /* scoring: first try counts; a missed one comes back at the end (once) */
 function score(st,ok){
   if(!st.score||st.counted)return;st.counted=true;LS.tot++;
-  if(ok){LS.ok++;LS.combo++;LS.xp+=st.k==='read'?2:1}else LS.combo=0;
+  if(ok){LS.ok++;LS.combo++;LS.xp+=st.k==='read'?2:1;LS.miss=0}else{LS.combo=0;LS.miss=(LS.miss||0)+1}
+  LS.cheer=LS.combo===3?['ثلاث صح ورا بعض! ما شاء الله عليكِ','hearts']:LS.combo===5?['خمسة ورا بعض! أنتِ نار','celebrate']:LS.combo===8?['ثمانية! يا بطلة الأبطال','love']:LS.miss===2?['ولا يهمك، أنا معك خطوة بخطوة','cando']:null;
   const c=$('#combo');if(LS.combo>=3){c.textContent=LS.combo+' 🔥';c.classList.add('on')}else c.classList.remove('on');
   const key=st.k==='read'?'w':'m',id=st.k==='read'?st.w.t:st.L.ch;const r=P[key][id]||[0,0];P[key][id]=[r[0]+(ok?1:0),r[1]+1];saveLocal();
   /* a missed question comes back once at the end (never more, so a hard one can't loop forever) */
@@ -369,7 +371,7 @@ function sheet(ok,title,sub,label){
     requestAnimationFrame(()=>s.classList.add('show'));
   });
 }
-function hideSheet(){$('#sheet').classList.remove('show')}
+function hideSheet(){$('#sheet').classList.remove('show');if(LS&&LS.cheer){const c=LS.cheer;LS.cheer=null;say(c[0],c[1])}}
 
 async function finish(){
   const n=LS.n;G.reading=false;hush();
@@ -431,7 +433,7 @@ RUN.vowels=async(st,tk)=>{
   for(let i=0;i<3;i++){if(!alive(tk))return;tiles.forEach((t,j)=>{t.classList.toggle('on',j===i);t.classList.toggle('off',j>i)});
     if(st.set==='madd'&&L.vow[i])await say(L.vow[i]+'، '+set[i],'explain');else await say(names[i]+': '+set[i],'explain');await wait(150)}
   if(!alive(tk))return;tiles.forEach(t=>t.classList.remove('on','off'));
-  await say(set.join('، '),'proud');
+  await say(set.join('، '),'proud',set.join('   '));
 };
 RUN.repeat=async(st,tk)=>{
   const body=newCard('قولي معي','chat');
@@ -439,7 +441,7 @@ RUN.repeat=async(st,tk)=>{
   teachFoot(tk,700).then(()=>{if(alive(tk))nextStep()});
   await say('قولي معي بصوت عالي: '+st.syl,'chat');if(!alive(tk))return;
   await wait(1800);if(!alive(tk))return;
-  await say(st.syl+'، '+st.syl,'explain');if(!alive(tk))return;
+  await say(st.syl+'، '+st.syl,'explain',st.syl+'   '+st.syl);if(!alive(tk))return;
   Sara.set('clap');
 };
 const PLACE=['في أول الكلمة','في وسط الكلمة','في آخر الكلمة'];
@@ -730,8 +732,10 @@ $('#go').onclick=async()=>{
   if(!S.greeted){S.greeted=true;save();
     say('هلا والله! أنا سارة، معلمتك. بنتعلم القراءة مع بعض، خطوة بخطوة','wave');
     say('كل دائرة درس صغير. اضغطي على الدائرة اللي تنط ونبدأ!','explain');
-  }else setTimeout(homeTalk,300);
+  }else{const hr=new Date().getHours();say(hr<12?'صباح الخير يا بطلة!':hr<18?'هلا يا بطلة! اشتقت لك':'مساء الخير يا بطلة!','wave');setTimeout(homeTalk,200)}
 };
+let idleT=0;const idleReset=()=>{clearTimeout(idleT);idleT=setTimeout(()=>{if(cur==='home'&&!G.speaking){say(pick(['أنا هنا! يلا نكمل الرحلة؟','وش رايك نتعلم شي جديد؟ اضغطي الدائرة اللي تنط']),pick(['wave','idea','chat']))}},25000)};
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,idleReset));
 $('#homeSara').onclick=()=>{if(G.speaking)return;Sara.set('giggle',1200);tone(880,.07,'sine',.1);tone(1100,.09,'sine',.1,.09);setTimeout(()=>homeTalk(),600)};
 $('#score').textContent=S.score;flush();connectLive();pullP();
 }
