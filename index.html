@@ -48,7 +48,7 @@ svg{display:block}
 .b3.blue{--c:var(--blue);--d:var(--blue-d)}.b3.red{--c:var(--red);--d:var(--red-d)}.b3.gold{--c:var(--gold);--d:var(--gold-d);--t:#fff}
 .b3.ghost{--c:#fff;--d:var(--line);--t:var(--blue);border:2px solid var(--line)}
 .b3:disabled{--c:var(--line);--d:var(--line-d);--t:#afafaf;cursor:default;transform:none;box-shadow:0 calc(var(--u)*.4) 0 var(--line-d)}
-.b3 svg{width:1.3em;height:1.3em}
+.b3 svg{width:1.45em;height:1.45em;flex:0 0 auto}
 .icon-b{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);display:grid;place-items:center;border-radius:50%;color:#afafaf;transition:background .2s}
 .icon-b:active{background:var(--soft)}
 .icon-b svg{width:62%;height:62%}
@@ -263,7 +263,7 @@ svg{display:block}
   <div id="startSara"></div>
   <h1>اقرأ مع سارة</h1>
   <p>نتعلم القراءة خطوة بخطوة</p>
-  <button class="b3" id="go">يلا نبدأ!</button>
+  <button class="b3" id="go"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg><span>يلا نبدأ!</span></button>
 </section>
 
 <section class="screen off-l" id="home">
@@ -300,7 +300,7 @@ svg{display:block}
     <div class="st" style="--c:var(--green);--i:1"><b>الدقة</b><span class="n" id="resAcc"></span></div>
     <div class="st" style="--c:var(--blue);--i:2"><b>الوقت</b><span class="n" id="resTime"></span></div>
   </div>
-  <button class="b3" id="resGo">كمّلي</button>
+  <button class="b3" id="resGo"><span>كمّلي</span><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>

@@ -364,7 +364,7 @@ function sheet(ok,title,sub,label){
     const s=$('#sheet');s.className='sheet '+(ok?'ok':'no');
     const sb=$('#sheetSara');if(!sb.classList.contains('sara'))Sara.mount(sb);
     $('#sheetT').textContent=title;$('#sheetP').textContent=sub||'';$('#sheetP').hidden=!sub;
-    const b=$('#sheetB');b.className='b3 '+(ok?'':'red');b.textContent=label||(ok?'كمّلي':'فهمت');
+    const b=$('#sheetB');b.className='b3 '+(ok?'':'red');b.innerHTML=label?'<span>'+label+'</span>'+BI.go:(ok?LBL.go:LBL.got);
     b.onclick=()=>{sTap();hush();res()};
     requestAnimationFrame(()=>s.classList.add('show'));
   });
@@ -394,13 +394,19 @@ async function finish(){
 }
 $('#resGo').onclick=()=>{sTap();goHome()};
 
+/* every button shows a picture too, so she knows what it does before she can read */
+const BI={go:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  skip:'<svg viewBox="0 0 24 24"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ear:'<svg viewBox="0 0 24 24"><path d="M4 9h4l6-5v16l-6-5H4z" fill="currentColor"/><path d="M17 8.5q2.5 3.5 0 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'};
+const LBL={go:'<span>كمّلي</span>'+BI.go,check:BI.check+'<span>تحقق</span>',got:'<span>فهمت</span>'+BI.go};
 /* ---------- the cards ---------- */
 const RUN={};
 const VOWN={vow:['الفتحة','الكسرة','الضمة'],madd:['مد بالألف','مد بالواو','مد بالياء'],tan:['تنوين الضم','تنوين الكسر','تنوين الفتح']};
 function hlWord(vw,ch){const plain=vw.replace(/[\u064B-\u065F\u0670]/g,'');const k=C.spot(plain,ch,0);let out='',idx=-1;
   for(const c of vw){if(MARK1.test(c)){out+=c;continue}idx++;out+=idx===k?`<span class="hl">${c}`:c;if(idx===k)out+='\u200D</span>\u200D'}return out}
 function teachFoot(tk,delay=900){
-  return new Promise(res=>{const [b]=foot([{html:'كمّلي',dis:true,on:()=>{hush();res()}}]);setTimeout(()=>{if(alive(tk))b.el.disabled=false},delay)});
+  return new Promise(res=>{const [b]=foot([{html:LBL.go,dis:true,on:()=>{hush();res()}}]);setTimeout(()=>{if(alive(tk))b.el.disabled=false},delay)});
 }
 RUN.meet=async(st,tk)=>{
   const L=st.L,body=newCard('حرف جديد!','explain');
@@ -454,7 +460,7 @@ async function choice(tk,{title,mood,ask,opts,isRight,label,big,onWrongName,answ
   body.innerHTML=`<button class="listen" aria-label="اسمعي">${ICONS.spk}</button><div class="tiles n${opts.length}">${opts.map((o,i)=>`<button class="tile" style="--i:${i}" data-o="${o}">${label?label(o):o}</button>`).join('')}</div>`;
   body.querySelector('.listen').onclick=()=>{sTap();hush();ask()};
   let selected=null,first=true;
-  const [chk]=foot([{html:'تحقق',dis:true,on:check}]);
+  const [chk]=foot([{html:LBL.check,dis:true,on:check}]);
   body.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{if(!alive(tk)||t.classList.contains('good'))return;sSel();
     body.querySelectorAll('.tile').forEach(x=>x.classList.remove('sel','bad'));t.classList.add('sel');selected=t;chk.el.disabled=false;
     if(!S.tips.check){S.tips.check=1;save();hush();say('حلو! الحين اضغطي «تحقق» تحت','idea')}});
@@ -484,7 +490,7 @@ RUN.spot=async(st,tk)=>{
   body.innerHTML=`<div class="pic done"><span class="em">${e}</span></div><div class="spotw">${[...w].map((c,i)=>`<span data-i="${i}">${c}</span>`).join('')}</div>`;
   const spans=[...body.querySelectorAll('.spotw span')];
   let selected=null,first=true;
-  const [chk]=foot([{html:'تحقق',dis:true,on:check}]);
+  const [chk]=foot([{html:LBL.check,dis:true,on:check}]);
   spans.forEach(s=>s.onclick=()=>{if(!alive(tk))return;sSel();spans.forEach(x=>x.classList.remove('sel'));s.classList.add('sel');selected=s;chk.el.disabled=false});
   say('هذي كلمة '+w+'. اضغطي على حرف '+L.name+' فيها','think');
   let checking=false;
@@ -509,15 +515,15 @@ RUN.read=async(st,tk)=>{
   RD.mic.onclick=()=>{sTap();micToggle()};
   G.resFrom=G.resLen;AZ.final='';EL.final='';
   const btns=[];
-  if(S.hint)btns.push({cls:'ghost side',html:'ساعديني 🔊',on:()=>{if(!G.done&&!teaching&&G.reading)teach(false)}});
-  btns.push({cls:'ghost',html:'ما أقدر الحين',on:skipRead});
+  if(S.hint)btns.push({cls:'ghost side',html:BI.ear+'<span>ساعديني</span>',on:()=>{if(!G.done&&!teaching&&G.reading)teach(false)}});
+  btns.push({cls:'ghost',html:BI.skip+'<span>بعدين</span>',on:skipRead});
   foot(btns);
   micState();
   if(!S.tips.read){S.tips.read=1;save();await say('اقرئي الكلمة بصوت عالي، والحروف تتلون لما تقرينها! وإذا احتجتِ، اضغطي ساعديني','read')}
   else await say(pick(['اقرئي الكلمة بصوت عالي!','يلا، وش هذي الكلمة؟','أنا أسمعك، اقرئي!']),pick(['read','cando','chat']));
   if(!alive(tk))return;
   G.reading=true;G.stallAt=performance.now();
-  micOn().then(ok=>{if(!ok&&alive(tk)&&!G.done)foot([{html:'قرأتها ✓',on:()=>win()}])});
+  micOn().then(ok=>{if(!ok&&alive(tk)&&!G.done)foot([{html:LBL.check+'',on:()=>win()}])});
 };
 async function skipRead(){if(G.done||!LS)return;hush();G.done=true;G.reading=false;const tk=LS.tk;score(G.step,false);log(G.item.t,false,true,G.hint,performance.now()-G.shown,0);
   Sara.set('sad');await sheet(false,'الكلمة هي:',G.item.t,'كمّلي');if(alive(tk))nextStep()}
