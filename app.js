@@ -44,8 +44,9 @@ const NOTES=[523,587,659,784,880,1047,1175,1319,1568,1760];
 const sLetter=i=>tone(NOTES[i%NOTES.length],.12,'triangle',.13,0,1.2);
 const sTap=()=>tone(700,.05,'sine',.08);
 const sSel=()=>tone(880,.06,'sine',.1);
-const sGood=()=>{tone(880,.12,'sine',.16);tone(1320,.22,'sine',.16,.1)};
-const sBad=()=>{tone(300,.14,'triangle',.13);tone(220,.22,'triangle',.13,.12)};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const sGood=()=>{tone(880,.12,'sine',.16);tone(1320,.22,'sine',.16,.1);buzz(18)};
+const sBad=()=>{tone(300,.14,'triangle',.13);tone(220,.22,'triangle',.13,.12);buzz([30,40,30])};
 const sWin=()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,'triangle',.15,i*.1));tone(1568,.6,'sine',.1,.55)};
 
 /* ---------- database ---------- */
@@ -205,6 +206,7 @@ function nodeTitle(n){
   return C.KIND[n.type]||'';
 }
 function drawHome(){
+  $('#pracBtn').hidden=knownNow().size<2;
   $('#streak').textContent=streak();$('#crowns').textContent=Object.keys(P.done).filter(k=>C.PATH.some(n=>n.id===k)).length;$('#score').textContent=S.score;
   const path=$('#path');path.innerHTML='';const ci=curIndex();
   const weak=weakLetters();
@@ -235,6 +237,7 @@ function drawHome(){
   }
   requestAnimationFrame(()=>{if(curEl){path.style.scrollBehavior='auto';path.scrollTop=curEl.offsetTop+curEl.parentNode.offsetTop-path.clientHeight*.42;path.style.scrollBehavior=''}});
 }
+$('#pracBtn').onclick=()=>{sTap();if(cur==='home')startLesson({id:'F',type:'mix'})};
 function homeTalk(){
   BUB=$('#homeTx');const i=curIndex(),n=C.PATH[i],weak=weakLetters();
   hush();
@@ -287,6 +290,9 @@ function build(n,i){
       if(set==='madd')pickWords(knownNow(),2).filter(w=>/[اوي]/.test(w.t.slice(1))).forEach(w=>s.push({k:'read',w,score:1}));break}
     case 'sent':C.SENTENCES.slice(n.part*4,n.part*4+4).forEach(w=>s.push({k:'read',w,score:1}));break;
     case 'free':s.push(...pickWords(knownNow(),5).map(w=>({k:'read',w,score:1})));break;
+    case 'mix':{const ks=[...knownNow()];weighted(ks,5).forEach((ch,j)=>{const l=C.letter(ch);s.push(j%2?{k:'findV',L:l,set:'vow',v:rnd(0,2),score:1}:{k:'find',L:l,score:1})});
+      if(ks.length>=3)weighted(ks,1).forEach(ch=>s.push({k:'spot',L:C.letter(ch),place:rnd(0,2),score:1}));
+      pickWords(knownNow(),3).forEach(w=>s.push({k:'read',w,score:1}));s.sort(()=>Math.random()-.5);break}
   }
   return s;
 }
@@ -298,6 +304,7 @@ function startLesson(n,i){
   S.tips.started=true;save();
   $('#progI').style.width='0';$('#combo').classList.remove('on');$('#stage').innerHTML='';
   show('lesson');setTimeout(nextStep,350);
+  if(HV.ok)setTimeout(()=>PRAISE.forEach(warm),2500);
 }
 $('#quit').onclick=()=>{sTap();goHome()};
 function setProg(){const f=LS?Math.min(1,Math.max(0,LS.at)/LS.steps.length):0;$('#progI').style.width=(f*100)+'%'}
@@ -323,9 +330,23 @@ function nextStep(){
   const st=LS.steps[LS.at];
   if(!st){finish();return}
   const tk=LS.tk=Symbol();
-  RUN[st.k](st,tk);
+  RUN[st.k](st,tk);setTimeout(prefetch,60);
 }
 const alive=tk=>LS&&LS.tk===tk;
+/* fetch Sara's next lines ahead of time, so she answers instantly (each line is made once, then cached) */
+function linesFor(st){const L=st.L;if(!st)return [];
+  switch(st.k){
+    case 'meet':return ['هذا حرف '+L.name,'صوته: '+L.snd+'، '+L.snd,L.snd+'، مثل '+L.word];
+    case 'vowels':{const set=L[st.set],nm=VOWN[st.set];return [st.set==='madd'?'لما يجي بعد الحرف ألف أو واو أو ياء، نمد الصوت':st.set==='tan'?'التنوين مثل نون صغيرة في آخر الحرف':'الحرف يتغير صوته مع الحركة',
+      ...set.map((v,i)=>st.set==='madd'?L.vow[i]+'، '+v:nm[i]+': '+v),set.join('، ')]}
+    case 'repeat':return ['قولي معي بصوت عالي: '+st.syl,st.syl+'، '+st.syl];
+    case 'forms':{const ex=C.POS[L.ch];return ['حرف '+L.name+' يتغير شكله شوي على حسب مكانه',...PLACE.map((p,i)=>p+'، مثل: '+ex[i][0])]}
+    case 'find':return ['وين حرف '+L.name+'؟ '+L.snd];
+    case 'findV':return ['وين '+L[st.set][st.v]+'؟'];
+    case 'spot':return ['هذي كلمة '+C.POS[L.ch][st.place][0]+'. اضغطي على حرف '+L.name+' فيها'];
+    case 'read':return [st.w.t];
+  }return []}
+function prefetch(){if(!LS||!HV.ok)return;for(let j=LS.at;j<=LS.at+2;j++){const st=LS.steps[j];if(st)linesFor(st).forEach(warm)}}
 
 /* scoring: first try counts; a missed one comes back at the end (once) */
 function score(st,ok){
@@ -333,7 +354,8 @@ function score(st,ok){
   if(ok){LS.ok++;LS.combo++;LS.xp+=st.k==='read'?2:1}else LS.combo=0;
   const c=$('#combo');if(LS.combo>=3){c.textContent=LS.combo+' 🔥';c.classList.add('on')}else c.classList.remove('on');
   const key=st.k==='read'?'w':'m',id=st.k==='read'?st.w.t:st.L.ch;const r=P[key][id]||[0,0];P[key][id]=[r[0]+(ok?1:0),r[1]+1];saveLocal();
-  if(!ok&&!LS.requeued.has(st)){LS.requeued.add(st);LS.steps.push({...st,counted:false,again:true})}
+  /* a missed question comes back once at the end (never more, so a hard one can't loop forever) */
+  if(!ok&&!st.again&&LS.steps.filter(x=>x.again).length<4)LS.steps.push({...st,counted:false,again:true});
 }
 /* feedback sheet */
 function sheet(ok,title,sub,label){
@@ -351,17 +373,22 @@ function hideSheet(){$('#sheet').classList.remove('show')}
 async function finish(){
   const n=LS.n;G.reading=false;hush();
   const r=LS.tot?LS.ok/LS.tot:1,stars=r>=.9?3:r>=.7?2:1;
-  if(!['free','practice'].includes(n.type))P.done[n.id]=Math.max(P.done[n.id]||0,stars);
-  if(!P.days.includes(today()))P.days.push(today());
+  const wasDone=!!P.done[n.id];
+  if(!['free','practice','mix'].includes(n.type))P.done[n.id]=Math.max(P.done[n.id]||0,stars);
+  const newDay=!P.days.includes(today());if(newDay)P.days.push(today());
   pushP();
+  const unitDone=!wasDone&&n.unit!=null&&!C.PATH.some(x=>x.unit===n.unit&&!P.done[x.id]);
+  const rsk=$('#resStreak');rsk.hidden=!newDay;if(newDay)rsk.innerHTML='🔥 '+streak()+(streak()===1?' يوم':' أيام')+' ورا بعض!';
   const xp=LS.xp+(stars===3?3:0);S.score+=Math.max(0,xp-LS.xp);save();
   if(xp>LS.xp)log('درس '+(n.id||''),true,false,false,Date.now()-LS.t0,Math.min(2,xp-LS.xp));
   const secs=Math.round((Date.now()-LS.t0)/1000);
   const rs=$('#resSara');if(!rs.classList.contains('sara'))Sara.mount(rs);
+  if(unitDone)$('#resT').textContent='خلّصتِ '+C.UNIT_NAMES[n.unit]+'! 🏆';else
   $('#resT').textContent=stars===3?'ممتاز! درس كامل بدون أخطاء':stars===2?'أحسنتِ! خلّصتِ الدرس':'خلّصتِ الدرس! كل مرة تصيرين أشطر';
   $('#resXp').textContent='+'+xp;$('#resAcc').textContent=Math.round(r*100)+'%';$('#resTime').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   BUB=null;show('result');Sara.set(stars===3?'love':'celebrate');sWin();
   setTimeout(()=>confetti(innerWidth/2,innerHeight*.3,90),250);
+  if(unitDone){setTimeout(()=>confetti(innerWidth*.25,innerHeight*.4,70),900);setTimeout(()=>confetti(innerWidth*.75,innerHeight*.4,70),1300);say('يا سلام! خلّصتِ '+C.UNIT_NAMES[n.unit]+' كاملة! فخورة فيكِ مرة','love')}else
   say(stars===3?'واو! أنتِ بطلة! ثلاث نجوم':stars===2?'برافو عليكِ! فخورة فيكِ':'خلّصتِ الدرس! كل ما نتمرن نصير أشطر',stars===3?'love':'celebrate');
 }
 $('#resGo').onclick=()=>{sTap();goHome()};
