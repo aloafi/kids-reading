@@ -143,7 +143,9 @@ function say(t,mood,show){
     try{
       if(HV.ok===null)await Promise.race([hvReady,wait(1500)]);
       const st=speakable(t);
-      if(HV.ok&&st){try{await hvSay1(st);HV.fails=0}catch(e){if(++HV.fails>=3)HV.ok=false;await webSay1(st)}}else await webSay1(st||t);
+      /* only Sara's own voice: if a line fails, try again once; never switch to the robotic browser voice */
+      if(HV.ok!==false&&st){try{await hvSay1(st)}catch(e){if(tk===sayTk){await wait(250);try{await hvSay1(st)}catch(e2){await wait(300+st.length*60)}}}}
+      else await wait(400+(st||t).length*80);
     }finally{
       if(--talkN===0){G.speaking=false;G.ignoreUntil=performance.now()+550;G.resFrom=G.resLen;AZ.final='';EL.final='';Sara.talk(false)}
     }
