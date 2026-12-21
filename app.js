@@ -9,7 +9,6 @@ const h=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=
 
 /* ---------- feels like an app: no zoom, no text selection, no long-press menus ---------- */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
-let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<320)e.preventDefault();lastTouch=n},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -225,7 +224,7 @@ function drawHome(){
     d.querySelector('button').onclick=()=>{
       sTap();
       if(lock){hush();Sara.set('shy',2200);say('نخلّص الدرس اللي قبله أول، وبعدين ينفتح هذا');return}
-      startLesson(n,i);
+      if(cur!=='home')return;startLesson(n,i);
     };
     track.appendChild(d);if(isCur)curEl=d;
   });
@@ -246,7 +245,7 @@ function homeTalk(){
     review:['وقت المراجعة! نشوف وش تعلمنا','think'],words:['تحدي القراءة! جاهزة؟','cando'],madd:['نتعلم المد: الصوت الطويل!','explain'],tan:['نتعلم التنوين!','explain'],sent:['صرتِ تقرين جمل! يا سلام','proud']};
   const l=lines[n.type]||['يلا نكمل!','talk'];say(l[0]+' اضغطي على الدائرة',l[1]);
 }
-function goHome(talk=true){G.reading=false;G.done=true;teaching=false;LS=null;hush();drawHome();show('home');if(talk)setTimeout(homeTalk,350)}
+function goHome(talk=true){hideSheet();G.reading=false;G.done=true;teaching=false;LS=null;hush();drawHome();show('home');if(talk)setTimeout(homeTalk,350)}
 
 /* ============================== LESSONS ============================== */
 let LS=null;
@@ -379,38 +378,35 @@ RUN.meet=async(st,tk)=>{
   const L=st.L,body=newCard('حرف جديد!','explain');
   body.innerHTML=`<div class="hero"><button class="tile big">${L.ch}</button><div class="ex" hidden><span class="em">${L.e}</span><span class="w">${hlWord(L.word,L.ch)}</span></div></div>`;
   body.querySelector('.big').onclick=()=>{sSel();hush();say(L.snd,'explain')};
-  const go=teachFoot(tk,2600);
+  teachFoot(tk,700).then(()=>{if(alive(tk))nextStep()});
   await say('هذا حرف '+L.name,'explain');if(!alive(tk))return;
   await say('صوته: '+L.snd+'، '+L.snd,'teach');if(!alive(tk))return;
   body.querySelector('.ex').hidden=false;
   await say(L.snd+'، مثل '+L.word,'surprise');if(!alive(tk))return;
   if(!S.tips.tapLetter){S.tips.tapLetter=1;save();await say('اضغطي على الحرف تسمعينه مرة ثانية، والزر الأخضر نكمل','idea')}
   else Sara.set('talk');
-  await go;if(alive(tk))nextStep();
 };
 RUN.vowels=async(st,tk)=>{
   const L=st.L,set=L[st.set],names=VOWN[st.set];
   const body=newCard(st.set==='madd'?'المد: الصوت الطويل':st.set==='tan'?'التنوين':'الحركات','teach');
   body.innerHTML=`<div class="row3">${set.map((v,i)=>`<button class="tile off" data-i="${i}"><span class="g">${v}</span><span class="pl">${names[i]}</span></button>`).join('')}</div>`;
   const tiles=[...body.querySelectorAll('.tile')];tiles.forEach(t=>t.onclick=()=>{sSel();hush();say(set[+t.dataset.i],'explain')});
-  const go=teachFoot(tk,3500);
+  teachFoot(tk,700).then(()=>{if(alive(tk))nextStep()});
   const intro=st.set==='madd'?'لما يجي بعد الحرف ألف أو واو أو ياء، نمد الصوت':st.set==='tan'?'التنوين مثل نون صغيرة في آخر الحرف':'الحرف يتغير صوته مع الحركة';
   await say(intro,'teach');
   for(let i=0;i<3;i++){if(!alive(tk))return;tiles.forEach((t,j)=>{t.classList.toggle('on',j===i);t.classList.toggle('off',j>i)});
     if(st.set==='madd'&&L.vow[i])await say(L.vow[i]+'، '+set[i],'explain');else await say(names[i]+': '+set[i],'explain');await wait(150)}
   if(!alive(tk))return;tiles.forEach(t=>t.classList.remove('on','off'));
   await say(set.join('، '),'proud');
-  await go;if(alive(tk))nextStep();
 };
 RUN.repeat=async(st,tk)=>{
   const body=newCard('قولي معي','chat');
   body.innerHTML=`<div class="say">${st.syl}</div>`;
-  const go=teachFoot(tk,2800);
+  teachFoot(tk,700).then(()=>{if(alive(tk))nextStep()});
   await say('قولي معي بصوت عالي: '+st.syl,'chat');if(!alive(tk))return;
   await wait(1800);if(!alive(tk))return;
   await say(st.syl+'، '+st.syl,'explain');if(!alive(tk))return;
   Sara.set('clap');
-  await go;if(alive(tk))nextStep();
 };
 const PLACE=['في أول الكلمة','في وسط الكلمة','في آخر الكلمة'];
 function markAt(word,k){return [...word].map((c,i)=>i===k?`<span class="hl">${c}</span>`:c).join('')}
@@ -419,11 +415,10 @@ RUN.forms=async(st,tk)=>{
   const body=newCard('شكل الحرف في الكلمة','bulb');
   body.innerHTML=`<div class="row3">${[0,1,2].map(i=>`<button class="tile off" data-i="${i}"><span class="pl">${['أول','وسط','آخر'][i]}</span><span class="g hl">${f[i]}</span><span class="em">${ex[i][1]}</span><span class="w">${markAt(ex[i][0],C.spot(ex[i][0],L.ch,i))}</span></button>`).join('')}</div>`;
   const tiles=[...body.querySelectorAll('.tile')];tiles.forEach(t=>t.onclick=()=>{sSel();hush();say(ex[+t.dataset.i][0],'explain')});
-  const go=teachFoot(tk,4000);
+  teachFoot(tk,700).then(()=>{if(alive(tk))nextStep()});
   await say('حرف '+L.name+' يتغير شكله شوي على حسب مكانه','bulb');
   for(let i=0;i<3;i++){if(!alive(tk))return;tiles.forEach((t,j)=>{t.classList.toggle('on',j===i);t.classList.toggle('off',j>i)});await say(PLACE[i]+'، مثل: '+ex[i][0],'teach');await wait(150)}
   if(!alive(tk))return;tiles.forEach(t=>t.classList.remove('on','off'));Sara.set('wink');
-  await go;if(alive(tk))nextStep();
 };
 /* choose-the-answer cards: tap, then check (Duolingo flow) */
 async function choice(tk,{title,mood,ask,opts,isRight,label,big,onWrongName,answerText,target,st}){
@@ -436,8 +431,9 @@ async function choice(tk,{title,mood,ask,opts,isRight,label,big,onWrongName,answ
     body.querySelectorAll('.tile').forEach(x=>x.classList.remove('sel','bad'));t.classList.add('sel');selected=t;chk.el.disabled=false;
     if(!S.tips.check){S.tips.check=1;save();hush();say('حلو! الحين اضغطي «تحقق» تحت','idea')}});
   ask();
+  let checking=false;
   async function check(){
-    if(!selected||!alive(tk))return;hush();
+    if(!selected||!alive(tk)||checking)return;checking=true;hush();
     const right=isRight(selected.dataset.o);
     body.querySelectorAll('.tile').forEach(x=>x.onclick=null);chk.el.disabled=true;
     if(right){selected.classList.remove('sel');selected.classList.add('good');sGood();score(st,first);log(target,first,false,!first,0,first?1:0);if(first){S.score++;save()}
@@ -463,8 +459,9 @@ RUN.spot=async(st,tk)=>{
   const [chk]=foot([{html:'تحقق',dis:true,on:check}]);
   spans.forEach(s=>s.onclick=()=>{if(!alive(tk))return;sSel();spans.forEach(x=>x.classList.remove('sel'));s.classList.add('sel');selected=s;chk.el.disabled=false});
   say('هذي كلمة '+w+'. اضغطي على حرف '+L.name+' فيها','think');
+  let checking=false;
   async function check(){
-    if(!selected)return;hush();const i=+selected.dataset.i,ok=i===k||C.base(w[i])===C.base(L.ch)||(L.ch==='ا'&&'أإآ'.includes(w[i]));
+    if(!selected||checking)return;checking=true;hush();const i=+selected.dataset.i,ok=i===k||C.base(w[i])===C.base(L.ch)||(L.ch==='ا'&&'أإآ'.includes(w[i]));
     spans.forEach(x=>x.onclick=null);chk.el.disabled=true;selected.classList.remove('sel');
     if(ok){selected.classList.add('good');sGood();score(st,first);log(w,true,false,false,0,1);S.score++;save();const p=rnd(0,PRAISE.length-1);say(PRAISE[p]+' '+PLACE[st.place],PRAISE_M[p]);await sheet(true,PRAISE[p],PLACE[st.place]);if(alive(tk))nextStep()}
     else{selected.classList.add('bad');spans[k].classList.add('hint');sBad();score(st,false);log(w,false,false,true,0,0);say(pick(SOFT),'sad');await sheet(false,'حرف '+L.name+' هنا:',w);if(alive(tk))nextStep()}

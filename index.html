@@ -113,7 +113,8 @@ svg{display:block}
 .pathSara{position:absolute;width:calc(var(--u)*14);height:calc(var(--u)*12);pointer-events:auto}
 #homeTalk{position:fixed;inset-inline:0;bottom:0;z-index:5;display:flex;align-items:flex-end;gap:var(--u);padding:0 calc(var(--u)*1.6) calc(var(--safe-b) + var(--u)*1.2);
   background:linear-gradient(transparent,#fff 28%);pointer-events:none}
-#homeTalk>*{pointer-events:auto}
+#homeTalk>*{pointer-events:none}
+#homeTalk #homeSara{pointer-events:auto}
 #homeTalk .sara{width:calc(var(--u)*16);height:calc(var(--u)*13.5)}
 #homeTalk .bubble{flex:1;max-width:560px;margin-bottom:calc(var(--u)*1.2)}
 #homeTalk .b3{margin-bottom:calc(var(--u)*1.2);min-width:calc(var(--u)*14)}
@@ -129,7 +130,7 @@ svg{display:block}
 .card{position:absolute;inset:0;display:flex;flex-direction:column;padding:var(--u) calc(var(--u)*2.4) calc(var(--u)*1.4);
   transition:transform .5s var(--ease),opacity .4s var(--ease);will-change:transform}
 .card.enter{transform:translateX(-60px);opacity:0}
-.card.leave{transform:translateX(60px);opacity:0}
+.card.leave{transform:translateX(60px);opacity:0;pointer-events:none}
 .card .ttl{font-size:calc(var(--u)*2.6);margin:calc(var(--u)*.6) 0 calc(var(--u)*1.2);color:var(--ink)}
 .talkrow{display:flex;align-items:center;gap:calc(var(--u)*1.6);margin-bottom:calc(var(--u)*1.4)}
 .talkrow .sara{width:min(calc(var(--u)*17),22vh);height:min(calc(var(--u)*14.5),18.8vh)}
@@ -212,7 +213,8 @@ svg{display:block}
 .foot .b3{flex:1;max-width:520px}
 .foot .b3.side{flex:0 0 auto;min-width:calc(var(--u)*12)}
 .sheet{position:absolute;inset-inline:0;bottom:0;z-index:4;padding:calc(var(--u)*1.8) calc(var(--u)*2.4) calc(var(--safe-b) + var(--u)*1.6);transform:translateY(110%);transition:transform .38s var(--ease);display:flex;flex-direction:column;gap:calc(var(--u)*1.2)}
-.sheet.show{transform:none}
+.sheet{pointer-events:none}
+.sheet.show{transform:none;pointer-events:auto}
 .sheet.ok{background:var(--green-l)}.sheet.no{background:var(--red-l)}
 .sheet .fb{display:flex;align-items:center;gap:calc(var(--u)*1.2);max-width:760px;width:100%;margin:0 auto}
 .sheet .sara{width:calc(var(--u)*11);height:calc(var(--u)*9.3)}
