@@ -205,6 +205,7 @@ function nodeTitle(n){
   if(n.letter)return C.KIND[n.type]+' · '+C.letter(n.letter).name;
   return C.KIND[n.type]||'';
 }
+const DECO=['read','star','idea','wink','clap','hearts','teach','proud','cheer','bulb'];
 function drawHome(){
   $('#pracBtn').hidden=knownNow().size<2;
   $('#streak').textContent=streak();$('#crowns').textContent=Object.keys(P.done).filter(k=>C.PATH.some(n=>n.id===k)).length;$('#score').textContent=S.score;
@@ -214,6 +215,8 @@ function drawHome(){
   C.PATH.forEach((n,i)=>{
     if(n.unit!==u){u=n.unit;k=0;
       const uh=h('div','unit',`<div class="uh" style="--uc:${C.COLORS[u]};--ud:${C.DARK[u]}"><div><small>المرحلة ${u+1}</small><b>${C.UNIT_NAMES[u]}</b></div>${u<7?`<span class="ls">${C.unitLetters(u).join(' ')}</span>`:''}</div>`);
+      const uu=u;uh.firstElementChild.style.cursor='pointer';uh.onclick=()=>{sTap();hush();
+        say(uu<7?'في '+C.UNIT_NAMES[uu]+' نتعلم: '+C.unitLetters(uu).map(c=>C.letter(c).name).join('، '):C.UNIT_NAMES[uu]+'! مرحلة الأبطال',pick(['teach','explain','proud']))};
       path.appendChild(uh);track=h('div','track');track.style.setProperty('--uc',C.COLORS[u]);track.style.setProperty('--ud',C.DARK[u]);path.appendChild(track);
     }
     const lock=!unlocked(i),done=!!P.done[n.id],isCur=i===ci&&!lock;
@@ -229,15 +232,21 @@ function drawHome(){
       if(cur!=='home')return;startLesson(n,i);
     };
     track.appendChild(d);if(isCur)curEl=d;
+    const ix=k-1;/* Sara stands on the empty side of the winding path */
+    if(ix===2||ix===6){const dc=h('img','deco');dc.alt='';dc.src='/img/sara/'+DECO[(u*2+(ix>2?1:0))%DECO.length]+'.webp?v=1';dc.style.top=`calc(var(--u)*${5.5+ix*10.5-1})`;dc.classList.add(ix===2?'l':'r');track.appendChild(dc)}
   });
   /* the special practice card when a letter needs more love */
   if(weak.length){
     const w=h('div','unit',`<div class="uh" style="--uc:#ff9600;--ud:#e08600;cursor:pointer"><div><small>تمرين خاص</small><b>نتقن ${weak.map(c=>C.letter(c).name).join(' و')}</b></div><span class="ls">${weak.join(' ')}</span></div>`);
     w.style.position='relative';w.onclick=()=>{sTap();startLesson({id:'X',type:'practice',letters:weak})};path.prepend(w);
   }
+  HOMECUR=curEl;
   requestAnimationFrame(()=>{if(curEl){path.style.scrollBehavior='auto';path.scrollTop=curEl.offsetTop+curEl.parentNode.offsetTop-path.clientHeight*.42;path.style.scrollBehavior=''}});
 }
+$('#backCur').onclick=()=>{sTap();const p=$('#path');if(HOMECUR)p.scrollTo({top:HOMECUR.offsetTop+HOMECUR.parentNode.offsetTop-p.clientHeight*.42,behavior:'smooth'})};
 $('#pracBtn').onclick=()=>{sTap();if(cur==='home')startLesson({id:'F',type:'mix'})};
+let HOMECUR=null;
+$('#path').addEventListener('scroll',()=>{const p=$('#path'),b=$('#backCur');if(!HOMECUR||!b)return;const y=HOMECUR.offsetTop+HOMECUR.parentNode.offsetTop-p.scrollTop;b.hidden=!(y<-40||y>p.clientHeight-80)},{passive:true});
 function homeTalk(){
   BUB=$('#homeTx');const i=curIndex(),n=C.PATH[i],weak=weakLetters();
   hush();

@@ -110,6 +110,10 @@ svg{display:block}
   border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*.6) calc(var(--u)*1.4);font-size:calc(var(--u)*1.8);white-space:nowrap;animation:tipb 1.8s ease-in-out infinite;pointer-events:none}
 .node .tip::after{content:"";position:absolute;left:50%;bottom:calc(var(--u)*-.75);width:calc(var(--u)*1.2);height:calc(var(--u)*1.2);background:#fff;border-right:2px solid var(--line);border-bottom:2px solid var(--line);transform:translateX(-50%) rotate(45deg)}
 @keyframes tipb{0%,100%{transform:translateX(var(--x)) translateY(0)}50%{transform:translateX(var(--x)) translateY(-6px)}}
+.deco{position:absolute;width:calc(var(--u)*11);height:calc(var(--u)*9.4);object-fit:contain;opacity:.95;animation:breathe 5s ease-in-out infinite}
+.deco.l{left:max(1%,calc(50% - var(--u)*22))}.deco.r{right:max(1%,calc(50% - var(--u)*22))}
+.backCur{position:fixed;z-index:6;bottom:calc(var(--safe-b) + var(--u)*16);inset-inline-start:calc(var(--u)*2);width:calc(var(--u)*5.6);height:calc(var(--u)*5.6);border-radius:calc(var(--u)*1.6);background:#fff;border:2px solid var(--line);box-shadow:0 calc(var(--u)*.4) 0 var(--line);color:var(--blue);display:grid;place-items:center;animation:heroIn .3s var(--spring)}
+.backCur svg{width:60%;height:60%}
 .pathSara{position:absolute;width:calc(var(--u)*14);height:calc(var(--u)*12);pointer-events:auto}
 #homeTalk{position:fixed;inset-inline:0;bottom:0;z-index:5;display:flex;align-items:flex-end;gap:var(--u);padding:0 calc(var(--u)*1.6) calc(var(--safe-b) + var(--u)*1.2);
   background:linear-gradient(transparent,#fff 28%);pointer-events:none}
@@ -275,6 +279,7 @@ svg{display:block}
     <div class="stat star n" title="النقاط"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffc800" stroke="#e5a000" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="score">0</span></div>
   </div>
   <div id="path"></div>
+  <button class="backCur" id="backCur" hidden aria-label="درسي الحالي"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="homeTalk">
     <div id="homeSara"></div>
     <div class="bubble"><span class="tx" id="homeTx"></span></div>
