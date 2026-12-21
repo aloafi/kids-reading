@@ -240,6 +240,13 @@ svg{display:block}
   .pic{--p:min(20vh,200px)}.pic.sm{--p:min(13vh,160px)}
   .hero{flex-direction:row}
 }
+/* leave-lesson question */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .25s ease}
+.modal .mbox{width:100%;max-width:620px;background:#fff;border-radius:calc(var(--u)*2.4) calc(var(--u)*2.4) 0 0;padding:calc(var(--u)*2) calc(var(--u)*2.4) calc(var(--safe-b) + var(--u)*2);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.2);animation:up .35s var(--ease)}
+.modal .sara{width:calc(var(--u)*14);height:calc(var(--u)*12)}
+.modal h3{font-size:calc(var(--u)*2.6)}.modal p{font-size:calc(var(--u)*1.8);color:var(--ink2);font-weight:600}
+.modal .b3{width:100%}.b3.redt{--t:var(--red)}
+@keyframes fadeIn{from{opacity:0}}@keyframes up{from{transform:translateY(100%)}}
 /* ================= RESULT ================= */
 #result{align-items:center;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--safe-t) + var(--u)*2) calc(var(--u)*2.4) calc(var(--safe-b) + var(--u)*2)}
 #result .sara{width:min(70vw,40vh,360px);height:min(58vw,33vh,300px)}
@@ -296,6 +303,9 @@ svg{display:block}
   <div class="foot" id="foot"></div>
   <div class="sheet" id="sheet"><div class="fb"><div id="sheetSara"></div><div><h3 id="sheetT"></h3><p id="sheetP"></p></div></div><button class="b3" id="sheetB"></button></div>
 </section>
+
+<div class="modal" id="quitM" hidden><div class="mbox"><div id="quitSara"></div><h3>تبين توقفين الدرس؟</h3><p>إذا طلعتِ الحين ما ينحسب الدرس</p>
+  <button class="b3" id="stayB"><span>أكمل الدرس</span></button><button class="b3 ghost redt" id="leaveB"><span>أطلع</span></button></div></div>
 
 <section class="screen off-l" id="result">
   <div id="resSara"></div>

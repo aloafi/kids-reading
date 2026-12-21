@@ -315,7 +315,11 @@ function startLesson(n,i){
   show('lesson');setTimeout(nextStep,350);
   if(HV.ok)setTimeout(()=>PRAISE.forEach(warm),2500);
 }
-$('#quit').onclick=()=>{sTap();goHome()};
+$('#quit').onclick=()=>{sTap();if(!LS||LS.at<1){goHome();return}
+  const qs=$('#quitSara');if(!qs.classList.contains('sara'))Sara.mount(qs);hush();$('#quitM').hidden=false;Sara.set('sad');
+  const b=BUB;BUB=null;say('تبين توقفين؟ باقي لك شوي!','sad');BUB=b};
+$('#stayB').onclick=()=>{sTap();$('#quitM').hidden=true;Sara.set('cando',1500)};
+$('#leaveB').onclick=()=>{sTap();$('#quitM').hidden=true;goHome()};
 function setProg(){const f=LS?Math.min(1,Math.max(0,LS.at)/LS.steps.length):0;$('#progI').style.width=(f*100)+'%'}
 
 /* each step is one card that slides in; the old one slides out */
@@ -747,4 +751,7 @@ let idleT=0;const idleReset=()=>{clearTimeout(idleT);idleT=setTimeout(()=>{if(cu
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,idleReset));
 $('#homeSara').onclick=()=>{if(G.speaking)return;Sara.set('giggle',1200);tone(880,.07,'sine',.1);tone(1100,.09,'sine',.1,.09);setTimeout(()=>homeTalk(),600)};
 $('#score').textContent=S.score;flush();connectLive();pullP();
+/* while she looks at the start screen, get Sara's first words ready */
+hvReady.then(()=>{if(!HV.ok)return;const hr=new Date().getHours();
+  [hr<12?'صباح الخير يا بطلة!':hr<18?'هلا يا بطلة! اشتقت لك':'مساء الخير يا بطلة!','هلا والله! أنا سارة، معلمتك. بنتعلم القراءة مع بعض، خطوة بخطوة','كل دائرة درس صغير. اضغطي على الدائرة اللي تنط ونبدأ!',...PRAISE].forEach(warm)});
 }
