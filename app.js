@@ -289,13 +289,13 @@ function build(n,i){
     case 'vowels':s.push({k:'vowels',L,set:'vow'},{k:'findV',L,set:'vow',v:0,score:1},{k:'findV',L,set:'vow',v:1,score:1},{k:'findV',L,set:'vow',v:2,score:1},{k:'repeat',L,syl:L.vow[1]},{k:'find',L,score:1});break;
     case 'forms':s.push({k:'forms',L},{k:'spot',L,place:0,score:1},{k:'spot',L,place:2,score:1},{k:'spot',L,place:1,score:1});break;
     case 'lread':{const ws=C.readable(C.known(i)).filter(w=>w.need.includes(L.ch));
-      if(ws.length)pickWords(C.known(i),3,[L.ch]).forEach((w,j)=>s.push({k:j===1?'pick':'read',w,score:1}));
+      if(ws.length)pickWords(C.known(i),4,[L.ch]).forEach((w,j)=>s.push({k:j===1?'pick':j===2&&w.v.includes('|')?'build':'read',w,score:1}));
       else{s.push({k:'spot',L,place:rnd(0,2),score:1},{k:'find',L,score:1},{k:'findV',L,set:'vow',v:rnd(0,2),score:1})}
       s.push({k:'find',L,score:1});break}
     case 'review':case 'practice':{const set=n.mode||'vow';
       weighted(n.letters,7).forEach((ch,j)=>{const l=C.letter(ch);s.push(j%3===2||n.mode?{k:'findV',L:l,set,v:rnd(0,2),score:1}:{k:'find',L:l,score:1})});
       if(!n.mode)weighted(n.letters,2).forEach(ch=>s.push({k:'spot',L:C.letter(ch),place:rnd(0,2),score:1}));break}
-    case 'words':pickWords(C.known(i),6,C.unitLetters(n.unit)).forEach((w,j)=>s.push({k:j%3===2?'pick':'read',w,score:1}));break;
+    case 'words':pickWords(C.known(i),6,C.unitLetters(n.unit)).forEach((w,j)=>s.push({k:j%3===2?'pick':j===3&&w.v.includes('|')?'build':'read',w,score:1}));break;
     case 'madd':case 'tan':{const set=n.type==='madd'?'madd':'tan';
       n.letters.forEach((ch,j)=>{const l=C.letter(ch);if(j<2)s.push({k:'vowels',L:l,set});s.push({k:'findV',L:l,set,v:rnd(0,2),score:1})});
       s.push({k:'findV',L:C.letter(n.letters[2]),set,v:rnd(0,2),score:1});
@@ -367,6 +367,7 @@ function linesFor(st){const L=st.L;if(!st)return [];
     case 'spot':return ['هذي كلمة '+C.POS[L.ch][st.place][0]+'. اضغطي على حرف '+L.name+' فيها'];
     case 'read':return [st.w.t];
     case 'pick':return ['اقرئي الكلمة بعيونك، واختاري صورتها'];
+    case 'build':return ['هذي '+st.w.t+'. ركّبيها قطعة قطعة'];
   }return []}
 function prefetch(){if(!LS||!HV.ok)return;for(let j=LS.at;j<=LS.at+2;j++){const st=LS.steps[j];if(st)linesFor(st).forEach(warm)}}
 
@@ -376,7 +377,7 @@ function score(st,ok){
   if(ok){LS.ok++;LS.combo++;LS.xp+=st.k==='read'?2:1;LS.miss=0}else{LS.combo=0;LS.miss=(LS.miss||0)+1}
   LS.cheer=LS.combo===3?['ثلاث صح ورا بعض! ما شاء الله عليكِ','hearts']:LS.combo===5?['خمسة ورا بعض! أنتِ نار','celebrate']:LS.combo===8?['ثمانية! يا بطلة الأبطال','love']:LS.miss===2?['ولا يهمك، أنا معك خطوة بخطوة','cando']:null;
   const c=$('#combo');if(LS.combo>=3){c.textContent=LS.combo+' 🔥';c.classList.add('on')}else c.classList.remove('on');
-  const isW=st.k==='read'||st.k==='pick';const key=isW?'w':'m',id=isW?st.w.t:st.L.ch;const r=P[key][id]||[0,0];P[key][id]=[r[0]+(ok?1:0),r[1]+1];saveLocal();
+  const isW=st.k==='read'||st.k==='pick'||st.k==='build';const key=isW?'w':'m',id=isW?st.w.t:st.L.ch;const r=P[key][id]||[0,0];P[key][id]=[r[0]+(ok?1:0),r[1]+1];saveLocal();
   /* a missed question comes back once at the end (never more, so a hard one can't loop forever) */
   if(!ok&&!st.again&&LS.steps.filter(x=>x.again).length<4)LS.steps.push({...st,counted:false,again:true});
 }
@@ -516,6 +517,27 @@ RUN.pick=(st,tk)=>{const w=st.w,others=shuffle(C.WORDS.filter(x=>x.e!==w.e&&x.t!
   const opts=shuffle([w,...others]).map(x=>x.t);const em=t=>(C.WORDS.find(x=>x.t===t)||{}).e||'⭐';
   choice(tk,{st,target:w.t,title:'وش هذي الكلمة؟',mood:'read',opts,cls:'pics',label:t=>`<span class="pe">${em(t)}</span>`,isRight:o=>o===w.t,answerText:w.t+' '+w.e,
     head:`<div class="pword">${w.t}</div>`,ask:()=>say('اقرئي الكلمة بعيونك، واختاري صورتها','read')})};
+/* build the word: tap the pieces in order (like Duolingo's word bank, with sound pieces) */
+RUN.build=async(st,tk)=>{
+  const w=st.w,parts=w.v.split('|');
+  const extra=pick(C.WORDS.filter(x=>x.v.includes('|')&&x.t!==w.t)).v.split('|')[0];
+  const bank=shuffle([...parts.map((p,i)=>({p,i})),...(parts.includes(extra)?[]:[{p:extra,i:-1}])]);
+  const body=newCard('ركّبي الكلمة','idea');
+  body.innerHTML=`<div class="pic sm done"><span class="em">${w.e}</span></div><div class="slots">${parts.map(()=>'<i class="slot"></i>').join('')}</div><div class="bank">${bank.map((b,k)=>`<button class="tile bk" style="--i:${k}" data-k="${k}">${b.p}</button>`).join('')}</div>`;
+  const slots=[...body.querySelectorAll('.slot')],bks=[...body.querySelectorAll('.bk')],placed=[];
+  const [chk]=foot([{html:LBL.check,dis:true,on:check}]);
+  const sync=()=>{slots.forEach((sl,i)=>{const k=placed[i];sl.textContent=k!=null?bank[k].p:'';sl.classList.toggle('full',k!=null)});
+    bks.forEach(b=>b.classList.toggle('used',placed.includes(+b.dataset.k)));chk.el.disabled=placed.length!==parts.length};
+  bks.forEach(b=>b.onclick=()=>{if(!alive(tk)||checking||b.classList.contains('used')||placed.length>=parts.length)return;sSel();placed.push(+b.dataset.k);sync();say(bank[+b.dataset.k].p,'explain')});
+  slots.forEach((sl,i)=>sl.onclick=()=>{if(checking||placed[i]==null)return;sTap();placed.splice(i,1);sync()});
+  say('هذي '+w.t+'. ركّبيها قطعة قطعة','idea');
+  let checking=false;
+  async function check(){if(checking)return;checking=true;hush();
+    const ok=placed.every((k,i)=>bank[k].p===parts[i]);chk.el.disabled=true;
+    if(ok){slots.forEach(x=>x.classList.add('good'));sGood();score(st,true);log(w.t,true,false,false,0,1);S.score++;save();const p=rnd(0,PRAISE.length-1);say(PRAISE[p]+' '+w.t,PRAISE_M[p]);await sheet(true,PRAISE[p],w.t)}
+    else{slots.forEach(x=>x.classList.add('bad'));sBad();score(st,false);log(w.t,false,false,true,0,0);say(pick(SOFT),'sad');await sheet(false,'الصح:',parts.join(' + ')+' = '+w.t)}
+    if(alive(tk))nextStep()}
+};
 RUN.spot=async(st,tk)=>{
   const L=st.L,[w,e]=C.POS[L.ch][st.place],k=C.spot(w,L.ch,st.place);
   const body=newCard('وين حرف '+L.name+'؟','think');
