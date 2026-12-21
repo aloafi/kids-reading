@@ -248,7 +248,7 @@ function homeTalk(){
     review:['وقت المراجعة! نشوف وش تعلمنا','think'],words:['تحدي القراءة! جاهزة؟','cando'],madd:['نتعلم المد: الصوت الطويل!','explain'],tan:['نتعلم التنوين!','explain'],sent:['صرتِ تقرين جمل! يا سلام','proud']};
   const l=lines[n.type]||['يلا نكمل!','talk'];say(l[0]+' اضغطي على الدائرة',l[1]);
 }
-function goHome(talk=true){hideSheet();G.reading=false;G.done=true;teaching=false;LS=null;hush();drawHome();show('home');if(talk)setTimeout(homeTalk,350)}
+function goHome(talk=true){hideSheet();micOff();G.reading=false;G.done=true;teaching=false;LS=null;hush();drawHome();show('home');if(talk)setTimeout(homeTalk,350)}
 
 /* ============================== LESSONS ============================== */
 let LS=null;
@@ -328,7 +328,8 @@ function nextStep(){
   if(!LS)return;LS.at++;setProg();G.reading=false;
   hideSheet();
   const st=LS.steps[LS.at];
-  if(!st){finish();return}
+  if(!st){micOff();finish();return}
+  if(st.k!=='read'&&G.running)micOff();
   const tk=LS.tk=Symbol();
   RUN[st.k](st,tk);setTimeout(prefetch,60);
 }
@@ -505,7 +506,7 @@ RUN.read=async(st,tk)=>{
   RD.pic=body.querySelector('.pic');RD.mic=body.querySelector('.mic');
   const wd=h('div');wd.id='word';body.querySelector('.w0').replaceWith(wd);RD.word=wd;
   drawWord();wd.addEventListener('click',tapLetter);new ResizeObserver(()=>fitWord()).observe(body);
-  RD.mic.onclick=()=>{sTap();if(!(EL.ok||AZ.ok||SR))return win();micToggle()};
+  RD.mic.onclick=()=>{sTap();micToggle()};
   G.resFrom=G.resLen;AZ.final='';EL.final='';
   const btns=[];
   if(S.hint)btns.push({cls:'ghost side',html:'ساعديني 🔊',on:()=>{if(!G.done&&!teaching&&G.reading)teach(false)}});
@@ -516,8 +517,7 @@ RUN.read=async(st,tk)=>{
   else await say(pick(['اقرئي الكلمة بصوت عالي!','يلا، وش هذي الكلمة؟','أنا أسمعك، اقرئي!']),pick(['read','cando','chat']));
   if(!alive(tk))return;
   G.reading=true;G.stallAt=performance.now();
-  if(!(EL.ok||AZ.ok||SR)){foot([{html:'قرأتها ✓',on:()=>win()}]);return}
-  if(!G.running)micToggle(true);else micState();
+  micOn().then(ok=>{if(!ok&&alive(tk)&&!G.done)foot([{html:'قرأتها ✓',on:()=>win()}])});
 };
 async function skipRead(){if(G.done||!LS)return;hush();G.done=true;G.reading=false;const tk=LS.tk;score(G.step,false);log(G.item.t,false,true,G.hint,performance.now()-G.shown,0);
   Sara.set('sad');await sheet(false,'الكلمة هي:',G.item.t,'كمّلي');if(alive(tk))nextStep()}
@@ -637,7 +637,7 @@ function azStart(){const sdk=window.SpeechSDK;
     rec.startContinuousRecognitionAsync(()=>{AZ.fails=0;micState()},()=>{azDrop();AZ.ok=false;webStart()});
   }catch(e){AZ.ok=false;webStart()}}
 function azDrop(){const r=AZ.rec;AZ.rec=null;if(r){try{r.stopContinuousRecognitionAsync(()=>{try{r.close()}catch(x){}},()=>{})}catch(x){}}}
-const EL={ok:false,ws:null,ctx:null,node:null,stream:null,final:'',fails:0,want:false};
+const EL={ok:null,ws:null,ctx:null,node:null,stream:null,final:'',fails:0,want:false};
 const PCM_WORKLET=`class P extends AudioWorkletProcessor{
   constructor(){super();this.r=sampleRate/16000;this.a=0;this.s=0;this.n=0;this.b=new Int16Array(1600);this.i=0}
   process(ins){const c=ins[0]&&ins[0][0];if(!c)return true;
@@ -647,16 +647,22 @@ const PCM_WORKLET=`class P extends AudioWorkletProcessor{
     return true}}
 registerProcessor('pcm16k',P);`;
 function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
-async function elMic(){if(EL.ctx)return true;
-  EL.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
-  const ctx=new (window.AudioContext||window.webkitAudioContext)();
-  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PCM_WORKLET],{type:'application/javascript'})));
-  const src=ctx.createMediaStreamSource(EL.stream),node=new AudioWorkletNode(ctx,'pcm16k'),mute=ctx.createGain();mute.gain.value=0;
-  src.connect(node);node.connect(mute);mute.connect(ctx.destination);
-  /* audio goes out only while she is reading a word */
-  node.port.onmessage=e=>{if(!EL.ws||EL.ws.readyState!==1||!G.reading||G.speaking||G.done||document.hidden||performance.now()<G.ignoreUntil)return;
-    EL.ws.send(JSON.stringify({message_type:'input_audio_chunk',audio_base_64:b64(e.data)}))};
-  EL.ctx=ctx;EL.node=node;return true}
+/* the microphone runs on the same sound engine as Sara's voice (already woken by the first tap),
+   and is opened only for reading cards, then closed again, so Sara stays loud and clear on iPhone/iPad */
+async function elMic(){
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  if(!EL.node){
+    await ac.audioWorklet.addModule(URL.createObjectURL(new Blob([PCM_WORKLET],{type:'application/javascript'})));
+    const node=new AudioWorkletNode(ac,'pcm16k'),mute=ac.createGain();mute.gain.value=0;node.connect(mute);mute.connect(ac.destination);
+    node.port.onmessage=e=>{if(!EL.ws||EL.ws.readyState!==1||!G.reading||G.speaking||G.done||document.hidden||performance.now()<G.ignoreUntil)return;
+      EL.ws.send(JSON.stringify({message_type:'input_audio_chunk',audio_base_64:b64(e.data)}))};
+    EL.node=node;
+  }
+  if(!EL.stream||!EL.stream.active){
+    EL.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    EL.src=ac.createMediaStreamSource(EL.stream);EL.src.connect(EL.node);
+  }
+  EL.ctx=ac;return true}
 async function elConnect(){let tok=null;
   try{const r=await fetch('/api/stt-token',{cache:'no-store'});if(r.ok)tok=(await r.json()).token}catch(e){}
   if(!tok)return false;
@@ -671,7 +677,7 @@ async function elConnect(){let tok=null;
     ws.onclose=()=>{clearTimeout(t);if(EL.ws===ws)EL.ws=null;if(!opened){res(false);return}
       if(EL.want&&G.running&&!document.hidden){if(++EL.fails<=4)setTimeout(()=>{if(EL.want&&!EL.ws)elConnect().then(ok=>{if(!ok&&EL.fails>=4)elGiveUp()})},400*EL.fails);else elGiveUp()}};
     ws.onerror=()=>{}})}
-async function elStart(){try{if(!(await elMic()))return false;if(EL.ctx.state==='suspended')await EL.ctx.resume();EL.want=true;const ok=await elConnect();if(!ok){EL.want=false;return false}EL.ok=true;return true}catch(e){EL.want=false;return false}}
+async function elStart(){try{if(!(await elMic()))return false;if(ac.state==='suspended')await ac.resume();EL.want=true;const ok=EL.ws||await elConnect();if(!ok){EL.want=false;return false}EL.ok=true;return true}catch(e){EL.want=false;return false}}
 function elStop(){EL.want=false;try{EL.ws&&EL.ws.close()}catch(e){}EL.ws=null}
 function elGiveUp(){EL.ok=false;elStop();if(G.running){if(AZ.ok)azStart();else webStart()}}
 let rec=null,recOn=false,lastStart=0;
@@ -687,11 +693,23 @@ function webStart(){if(!SR){G.running=false;micState();return}ensureRec()}
 function ensureRec(){if(!SR||!G.running||recOn||AZ.ok||EL.ok)return;if(!rec)makeRec();try{lastStart=Date.now();rec.start()}catch(e){}}
 function micState(){const b=RD.mic;if(b&&b.isConnected){b.classList.toggle('listen',G.running);b.classList.toggle('off',!G.running)}}
 function micHear(on){const b=RD.mic;if(b)b.classList.toggle('hear',!!on&&G.reading)}
-function micToggle(force){
-  if(!G.running||force){G.running=true;if(EL.ok){EL.want=true;if(!EL.ws)elConnect().then(ok=>{if(!ok)elGiveUp()})}else if(AZ.ok){if(!AZ.rec)azStart()}else webStart()}
-  else{G.running=false;elStop();azDrop();try{rec&&rec.stop()}catch(e){}}
+let azTried=false;
+async function micOn(){
+  if(G.running&&(EL.ws||AZ.rec||recOn))return true;
+  G.running=true;micState();
+  if(EL.ok!==false){if(await elStart())return micState(),true;EL.ok=false}
+  if(!azTried){azTried=true;await azInit()}
+  if(AZ.ok){if(!AZ.rec)azStart();return true}
+  if(SR){ensureRec();return true}
+  G.running=false;micState();return false;
+}
+function micOff(){
+  G.running=false;elStop();azDrop();try{rec&&rec.stop()}catch(e){}
+  if(EL.src){try{EL.src.disconnect()}catch(e){}EL.src=null}
+  if(EL.stream){EL.stream.getTracks().forEach(t=>t.stop());EL.stream=null}
   micState();
 }
+function micToggle(){if(G.running)micOff();else micOn()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){Q.length?flush():sync();if(G.running){if(EL.ok){EL.want=true;if(EL.ctx&&EL.ctx.state==='suspended')EL.ctx.resume();if(!EL.ws)elConnect().then(ok=>{if(!ok)elGiveUp()})}else if(AZ.ok){if(!AZ.rec)azStart()}else ensureRec()}}});
 
 /* ---------- start: one tap wakes sound + microphone (iPhone/iPad need a tap) ---------- */
@@ -707,9 +725,6 @@ $('#go').onclick=async()=>{
     say('هلا والله! أنا سارة، معلمتك. بنتعلم القراءة مع بعض، خطوة بخطوة','wave');
     say('كل دائرة درس صغير. اضغطي على الدائرة اللي تنط ونبدأ!','explain');
   }else setTimeout(homeTalk,300);
-  try{if(navigator.mediaDevices?.getUserMedia){const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop())}}catch(e){}
-  const el=await elStart();if(!el)await azInit();
-  G.running=true;if(!el){if(AZ.ok)azStart();else if(SR)ensureRec()}
 };
 $('#homeSara').onclick=()=>{if(G.speaking)return;Sara.set('giggle',1200);tone(880,.07,'sine',.1);tone(1100,.09,'sine',.1,.09);setTimeout(()=>homeTalk(),600)};
 $('#score').textContent=S.score;flush();connectLive();pullP();
