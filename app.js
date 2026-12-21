@@ -83,6 +83,7 @@ function log(target,ok,skipped,hint,ms,points){
 function mergeP(a,b){
   const o={done:{...a.done},m:{...a.m},w:{...a.w},days:[...new Set([...(a.days||[]),...(b.days||[])])].sort().slice(-400),t:Math.max(a.t||0,b.t||0)};
   for(const k in b.done||{})o.done[k]=Math.max(o.done[k]||0,b.done[k]);
+  o.daylog={...(a.daylog||{})};for(const k in b.daylog||{})o.daylog[k]=Math.max(o.daylog[k]||0,b.daylog[k]);
   o.tries={...(a.tries||{})};for(const k in b.tries||{})o.tries[k]=Math.max(o.tries[k]||0,b.tries[k]);
   for(const f of ['m','w'])for(const k in b[f]||{}){const x=o[f][k],y=b[f][k];if(!x||y[1]>x[1])o[f][k]=y}
   return o;
@@ -209,8 +210,10 @@ function nodeTitle(n){
   return C.KIND[n.type]||'';
 }
 const DECO=['read','star','idea','wink','clap','hearts','teach','proud','cheer','bulb'];
+const GOAL=3;
 function drawHome(){
   $('#pracBtn').hidden=knownNow().size<2;
+  const gd=(P.daylog||{})[today()]||0;$('#goalTx').textContent=Math.min(gd,GOAL)+'/'+GOAL;$('#goalRing').style.strokeDashoffset=59.7*(1-Math.min(1,gd/GOAL));
   $('#streak').textContent=streak();$('#crowns').textContent=Object.keys(P.done).filter(k=>C.PATH.some(n=>n.id===k)).length;$('#score').textContent=S.score;
   const path=$('#path');path.innerHTML='';const ci=curIndex();
   const weak=weakLetters();
@@ -404,9 +407,10 @@ async function finish(){
   if(!['free','practice','mix'].includes(n.type)){P.done[n.id]=Math.max(P.done[n.id]||0,stars);P.tries=P.tries||{};P.tries[n.id]=(P.tries[n.id]||0)+1}
   const again=!['free','practice','mix'].includes(n.type)&&!passed(n.id);
   const newDay=!P.days.includes(today());if(newDay)P.days.push(today());
+  P.daylog=P.daylog||{};P.daylog[today()]=(P.daylog[today()]||0)+1;const goalHit=P.daylog[today()]===GOAL;
   pushP();
   const unitDone=!wasDone&&n.unit!=null&&!C.PATH.some(x=>x.unit===n.unit&&!P.done[x.id]);
-  const rsk=$('#resStreak');rsk.hidden=!newDay;if(newDay)rsk.innerHTML='🔥 '+streak()+(streak()===1?' يوم':' أيام')+' ورا بعض!';
+  const rsk=$('#resStreak');rsk.hidden=!newDay&&!goalHit;if(goalHit)rsk.innerHTML='🎯 خلّصتِ هدف اليوم: '+GOAL+' دروس!';else if(newDay)rsk.innerHTML='🔥 '+streak()+(streak()===1?' يوم':' أيام')+' ورا بعض!';
   const xp=LS.xp+(stars===3?3:0);S.score+=Math.max(0,xp-LS.xp);save();
   if(xp>LS.xp)log('درس '+(n.id||''),true,false,false,Date.now()-LS.t0,Math.min(2,xp-LS.xp));
   RES_AGAIN=again?{n,i:LS.i}:null;
@@ -419,6 +423,7 @@ async function finish(){
   countUp($('#resXp'),xp,'+','');countUp($('#resAcc'),Math.round(r*100),'','%');$('#resTime').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
   BUB=null;show('result');Sara.set(again?'cando':stars===3?'love':'celebrate');if(!again)sWin();
   if(!again)setTimeout(()=>confetti(innerWidth/2,innerHeight*.3,90),250);
+  if(goalHit&&!again){say('خلّصتِ هدف اليوم! ثلاث دروس، أنتِ بطلة','celebrate')}else
   if(again){say('قربنا! نعيد هذا الدرس مرة وحدة ونفتح اللي بعده','cando')}else
   if(unitDone){setTimeout(()=>confetti(innerWidth*.25,innerHeight*.4,70),900);setTimeout(()=>confetti(innerWidth*.75,innerHeight*.4,70),1300);say('يا سلام! خلّصتِ '+C.UNIT_NAMES[n.unit]+' كاملة! فخورة فيكِ مرة','love')}else
   say(stars===3?'واو! أنتِ بطلة! ثلاث نجوم':stars===2?'برافو عليكِ! فخورة فيكِ':'خلّصتِ الدرس! كل ما نتمرن نصير أشطر',stars===3?'love':'celebrate');

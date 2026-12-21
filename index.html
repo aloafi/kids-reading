@@ -81,7 +81,7 @@ svg{display:block}
 #home .bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--u);padding:calc(var(--safe-t) + var(--u)) calc(var(--u)*2) var(--u);border-bottom:2px solid var(--line);background:#fff;z-index:3}
 .stat{display:flex;align-items:center;gap:calc(var(--u)*.5);font-size:calc(var(--u)*2.1);padding:calc(var(--u)*.6) calc(var(--u)*.9);border-radius:calc(var(--u)*1.2)}
 .stat svg{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8)}
-.stat.fire{color:var(--orange)}.stat.prac{color:var(--blue);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:calc(var(--u)*1.7)}.stat.prac:active{transform:translateY(3px);box-shadow:none}.stat.star{color:var(--gold-d)}.stat.crown{color:#ffb020}
+.stat.fire{color:var(--orange)}.stat.goal{color:var(--red)}#goalRing{transition:stroke-dashoffset .8s var(--ease)}.stat.prac{color:var(--blue);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:calc(var(--u)*1.7)}.stat.prac:active{transform:translateY(3px);box-shadow:none}.stat.star{color:var(--gold-d)}.stat.crown{color:#ffb020}
 #path{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:calc(var(--safe-b) + var(--u)*14);scroll-behavior:smooth}
 #path::-webkit-scrollbar{display:none}
 .unit{position:relative;z-index:2;margin:0 auto;width:min(100%,720px);padding:calc(var(--u)*1.2) calc(var(--u)*2) 0}
@@ -303,6 +303,7 @@ svg{display:block}
 <section class="screen off-l" id="home">
   <div class="bar">
     <button class="stat prac" id="pracBtn" aria-label="تدريب" hidden><svg viewBox="0 0 24 24"><rect x="2" y="9" width="3.4" height="6" rx="1.2" fill="#1cb0f6"/><rect x="5" y="7" width="3.6" height="10" rx="1.4" fill="#1cb0f6"/><rect x="8.4" y="11" width="7.2" height="2" fill="#1899d6"/><rect x="15.4" y="7" width="3.6" height="10" rx="1.4" fill="#1cb0f6"/><rect x="18.6" y="9" width="3.4" height="6" rx="1.2" fill="#1cb0f6"/></svg><span>تدريب</span></button>
+    <div class="stat goal n" title="هدف اليوم"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#e5e5e5" stroke-width="3"/><circle id="goalRing" cx="12" cy="12" r="9.5" fill="none" stroke="#ff4b4b" stroke-width="3" stroke-linecap="round" stroke-dasharray="59.7" stroke-dashoffset="59.7" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="3.2" fill="#ff4b4b"/></svg><span id="goalTx">0/3</span></div>
     <div class="stat fire n" title="أيام متتالية"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.4 1.2-4 2.6-5.3.2 1.7.9 2.8 2 3.3C11 8 11 5 12 2z" fill="#ff9600"/><path d="M12 13c1.4 1.2 2.4 2.4 2.4 4a2.4 2.4 0 0 1-4.8 0c0-1.3.9-2.5 2.4-4z" fill="#ffc800"/></svg><span id="streak">0</span></div>
     <div class="stat crown n" title="الدروس"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-2 11H5z" fill="#ffc800" stroke="#e5a000" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="crowns">0</span></div>
     <div class="stat star n" title="النقاط"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffc800" stroke="#e5a000" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="score">0</span></div>
