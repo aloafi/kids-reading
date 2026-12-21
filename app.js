@@ -83,6 +83,7 @@ function log(target,ok,skipped,hint,ms,points){
 function mergeP(a,b){
   const o={done:{...a.done},m:{...a.m},w:{...a.w},days:[...new Set([...(a.days||[]),...(b.days||[])])].sort().slice(-400),t:Math.max(a.t||0,b.t||0)};
   for(const k in b.done||{})o.done[k]=Math.max(o.done[k]||0,b.done[k]);
+  o.tries={...(a.tries||{})};for(const k in b.tries||{})o.tries[k]=Math.max(o.tries[k]||0,b.tries[k]);
   for(const f of ['m','w'])for(const k in b[f]||{}){const x=o[f][k],y=b[f][k];if(!x||y[1]>x[1])o[f][k]=y}
   return o;
 }
@@ -194,8 +195,9 @@ function confetti(x,y,n=60){
 
 /* ============================== HOME (the path) ============================== */
 const acc=x=>x&&x[1]?x[0]/x[1]:0;
-const unlocked=i=>i===0||!!P.done[C.PATH[i-1].id];
-const curIndex=()=>{const i=C.PATH.findIndex(n=>!P.done[n.id]);return i<0?C.PATH.length-1:i};
+const passed=id=>(P.done[id]||0)>=2||((P.done[id]||0)>=1&&((P.tries||{})[id]||0)>=2);
+const unlocked=i=>i===0||passed(C.PATH[i-1].id);
+const curIndex=()=>{const i=C.PATH.findIndex(n=>!passed(n.id));return i<0?C.PATH.length-1:i};
 const knownNow=()=>C.known(curIndex()-1);
 function weakLetters(){return [...knownNow()].filter(ch=>{const m=P.m[ch];return m&&m[1]>=4&&acc(m)<.7}).slice(0,4)}
 const ICONS={lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#afafaf"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#afafaf" stroke-width="2.6"/></svg>',
@@ -386,28 +388,34 @@ function sheet(ok,title,sub,label){
 }
 function hideSheet(){$('#sheet').classList.remove('show');if(LS&&LS.cheer){const c=LS.cheer;LS.cheer=null;say(c[0],c[1])}}
 
+let RES_AGAIN=null;
 async function finish(){
   const n=LS.n;G.reading=false;hush();
   const r=LS.tot?LS.ok/LS.tot:1,stars=r>=.9?3:r>=.7?2:1;
   const wasDone=!!P.done[n.id];
-  if(!['free','practice','mix'].includes(n.type))P.done[n.id]=Math.max(P.done[n.id]||0,stars);
+  if(!['free','practice','mix'].includes(n.type)){P.done[n.id]=Math.max(P.done[n.id]||0,stars);P.tries=P.tries||{};P.tries[n.id]=(P.tries[n.id]||0)+1}
+  const again=!['free','practice','mix'].includes(n.type)&&!passed(n.id);
   const newDay=!P.days.includes(today());if(newDay)P.days.push(today());
   pushP();
   const unitDone=!wasDone&&n.unit!=null&&!C.PATH.some(x=>x.unit===n.unit&&!P.done[x.id]);
   const rsk=$('#resStreak');rsk.hidden=!newDay;if(newDay)rsk.innerHTML='🔥 '+streak()+(streak()===1?' يوم':' أيام')+' ورا بعض!';
   const xp=LS.xp+(stars===3?3:0);S.score+=Math.max(0,xp-LS.xp);save();
   if(xp>LS.xp)log('درس '+(n.id||''),true,false,false,Date.now()-LS.t0,Math.min(2,xp-LS.xp));
+  RES_AGAIN=again?{n,i:LS.i}:null;
+  $('#resGo span').textContent=again?'نعيده':'كمّلي';$('#resGo').classList.toggle('gold',again);
   const secs=Math.round((Date.now()-LS.t0)/1000);
   const rs=$('#resSara');if(!rs.classList.contains('sara'))Sara.mount(rs);
   if(unitDone)$('#resT').textContent='خلّصتِ '+C.UNIT_NAMES[n.unit]+'! 🏆';else
+  if(again)$('#resT').textContent='نعيده مرة ثانية ونصير أشطر؟';else
   $('#resT').textContent=stars===3?'ممتاز! درس كامل بدون أخطاء':stars===2?'أحسنتِ! خلّصتِ الدرس':'خلّصتِ الدرس! كل مرة تصيرين أشطر';
   $('#resXp').textContent='+'+xp;$('#resAcc').textContent=Math.round(r*100)+'%';$('#resTime').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
-  BUB=null;show('result');Sara.set(stars===3?'love':'celebrate');sWin();
-  setTimeout(()=>confetti(innerWidth/2,innerHeight*.3,90),250);
+  BUB=null;show('result');Sara.set(again?'cando':stars===3?'love':'celebrate');if(!again)sWin();
+  if(!again)setTimeout(()=>confetti(innerWidth/2,innerHeight*.3,90),250);
+  if(again){say('قربنا! نعيد هذا الدرس مرة وحدة ونفتح اللي بعده','cando')}else
   if(unitDone){setTimeout(()=>confetti(innerWidth*.25,innerHeight*.4,70),900);setTimeout(()=>confetti(innerWidth*.75,innerHeight*.4,70),1300);say('يا سلام! خلّصتِ '+C.UNIT_NAMES[n.unit]+' كاملة! فخورة فيكِ مرة','love')}else
   say(stars===3?'واو! أنتِ بطلة! ثلاث نجوم':stars===2?'برافو عليكِ! فخورة فيكِ':'خلّصتِ الدرس! كل ما نتمرن نصير أشطر',stars===3?'love':'celebrate');
 }
-$('#resGo').onclick=()=>{sTap();goHome()};
+$('#resGo').onclick=()=>{sTap();if(RES_AGAIN){const r=RES_AGAIN;RES_AGAIN=null;startLesson(r.n,r.i)}else goHome()};
 
 /* every button shows a picture too, so she knows what it does before she can read */
 const BI={go:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
