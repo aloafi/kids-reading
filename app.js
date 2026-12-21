@@ -548,7 +548,8 @@ RUN.read=async(st,tk)=>{
   else await say(pick(['اقرئي الكلمة بصوت عالي!','يلا، وش هذي الكلمة؟','أنا أسمعك، اقرئي!']),pick(['read','cando','chat']));
   if(!alive(tk))return;
   G.reading=true;G.stallAt=performance.now();
-  micOn().then(ok=>{if(!ok&&alive(tk)&&!G.done)foot([{html:LBL.check+'',on:()=>win()}])});
+  /* no "I read it" honour button: a word only counts when Sara really hears it */
+  micOn().then(ok=>{if(!ok&&alive(tk)&&!G.done)say('ما أقدر أسمعك! خلّي أحد الكبار يسمح للمايك من إعدادات المتصفح','confused')});
 };
 async function skipRead(){if(G.done||!LS)return;hush();G.done=true;G.reading=false;const tk=LS.tk;score(G.step,false);log(G.item.t,false,true,G.hint,performance.now()-G.shown,0);
   Sara.set('sad');await sheet(false,'الكلمة هي:',G.item.t,'كمّلي');if(alive(tk))nextStep()}
