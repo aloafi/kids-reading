@@ -306,6 +306,8 @@ function build(n,i){
       if(ks.length>=3)weighted(ks,1).forEach(ch=>s.push({k:'spot',L:C.letter(ch),place:rnd(0,2),score:1}));
       pickWords(knownNow(),3).forEach(w=>s.push({k:'read',w,score:1}));s.sort(()=>Math.random()-.5);break}
   }
+  /* new or shaky words: Sara first builds them sound by sound (بَا + ب = بَاب), then she reads */
+  let nb=0;for(let j=0;j<s.length;j++){const x=s[j];if(x.k==='read'&&x.w.v&&x.w.v.includes('|')&&nb<2&&acc(P.w[x.w.t])<.6){s.splice(j,0,{k:'blend',w:x.w});j++;nb++}}
   return s;
 }
 function startLesson(n,i){
@@ -527,6 +529,21 @@ RUN.spot=async(st,tk)=>{
   }
 };
 
+/* blend card: the word in pieces, Sara reads each piece, the pieces slide together into the word */
+RUN.blend=async(st,tk)=>{
+  const w=st.w,parts=w.v.split('|');
+  const body=newCard('نركّب الكلمة','teach');
+  body.innerHTML=`<div class="pic sm done"><span class="em">${w.e}</span></div><div class="blend">${parts.map((p,i)=>`<button class="tile bp" data-i="${i}">${p}</button>`).join('')}</div>`;
+  const ps=[...body.querySelectorAll('.bp')];ps.forEach(b=>b.onclick=()=>{sSel();hush();say(parts[+b.dataset.i],'explain')});
+  teachFoot(tk,700).then(()=>{if(alive(tk))nextStep()});
+  await say('نقرأها قطعة قطعة','teach');
+  for(let i=0;i<ps.length;i++){if(!alive(tk))return;ps.forEach((b,j)=>b.classList.toggle('sel',j===i));await say(parts.slice(0,i+1).join(''),'explain');await wait(200)}
+  if(!alive(tk))return;
+  ps.forEach(b=>b.classList.remove('sel'));body.querySelector('.blend').classList.add('joined');sGood();
+  await wait(450);if(!alive(tk))return;
+  const bl=body.querySelector('.blend');bl.classList.remove('joined');bl.innerHTML=`<button class="tile bp whole">${w.v.replace(/\|/g,'')}</button>`;bl.firstChild.onclick=()=>{sSel();hush();say(w.t,'explain')};
+  await say(w.t+'! الحين دورك تقرينها','proud');
+};
 /* ---------- reading a word with the microphone ---------- */
 const RD={word:null,pic:null,mic:null};let letters=[],dots=[];
 RUN.read=async(st,tk)=>{

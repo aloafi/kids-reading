@@ -189,6 +189,14 @@ svg{display:block}
 .pic.done{background:var(--green-l);border:2px solid var(--green)}
 .say{font-size:min(24vw,15vh,200px);line-height:1.3;color:var(--blue-d);animation:heroIn .5s var(--spring) both}
 
+/* blending: pieces of the word slide together */
+.blend{display:flex;gap:calc(var(--u)*1.6);direction:rtl;transition:gap .5s var(--spring)}
+.blend .bp{min-width:calc(var(--u)*9);padding:0 calc(var(--u)*1.6);height:min(20vh,170px);font-size:min(17vw,11vh,110px);line-height:1.6;animation:tileIn .45s var(--spring) both}
+.blend.joined{gap:0}
+.blend .bp.whole{--c:var(--green-l);--d:var(--green);border-color:var(--green);color:var(--green-d);padding:0 calc(var(--u)*3);animation:good .5s var(--spring)}
+.blend.joined .bp{border-color:var(--green);--c:var(--green-l);--d:var(--green);color:var(--green-d);border-radius:0;border-inline-width:0}
+.blend.joined .bp:first-child{border-radius:0 calc(var(--u)*1.8) calc(var(--u)*1.8) 0;border-inline-start-width:2px}
+.blend.joined .bp:last-child{border-radius:calc(var(--u)*1.8) 0 0 calc(var(--u)*1.8);border-inline-end-width:2px}
 /* reading */
 #word{position:relative;direction:rtl;text-align:center;line-height:1.35;white-space:nowrap;color:#cfcfcf;padding:.4em .2em .35em;font-size:80px;--py:0px;--sy:0px}
 #word span{transition:color .3s;cursor:pointer}
