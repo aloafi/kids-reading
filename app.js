@@ -196,8 +196,9 @@ function confetti(x,y,n=60){
 /* ============================== HOME (the path) ============================== */
 const acc=x=>x&&x[1]?x[0]/x[1]:0;
 const passed=id=>(P.done[id]||0)>=2||((P.done[id]||0)>=1&&((P.tries||{})[id]||0)>=2);
-const unlocked=i=>i===0||passed(C.PATH[i-1].id);
-const curIndex=()=>{const i=C.PATH.findIndex(n=>!passed(n.id));return i<0?C.PATH.length-1:i};
+/* lessons she already did stay open; the next new one opens once the one before it is passed */
+const unlocked=i=>i===0||!!P.done[C.PATH[i].id]||passed(C.PATH[i-1].id);
+const curIndex=()=>{const i=C.PATH.findIndex(n=>!P.done[n.id]);if(i<0)return C.PATH.length-1;return i>0&&!unlocked(i)?i-1:i};
 const knownNow=()=>C.known(curIndex()-1);
 function weakLetters(){return [...knownNow()].filter(ch=>{const m=P.m[ch];return m&&m[1]>=4&&acc(m)<.7}).slice(0,4)}
 const ICONS={lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#afafaf"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#afafaf" stroke-width="2.6"/></svg>',
@@ -742,7 +743,7 @@ function micToggle(){if(G.running)micOff();else micOn()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){Q.length?flush():sync();if(G.running){if(EL.ok){EL.want=true;if(EL.ctx&&EL.ctx.state==='suspended')EL.ctx.resume();if(!EL.ws)elConnect().then(ok=>{if(!ok)elGiveUp()})}else if(AZ.ok){if(!AZ.rec)azStart()}else ensureRec()}}});
 
 /* ---------- start: one tap wakes sound + microphone (iPhone/iPad need a tap) ---------- */
-Sara.mount($('#startSara'));Sara.set('wave');
+Sara.set('wave');Sara.mount($('#startSara'));
 Sara.mount($('#homeSara'));
 $('#go').onclick=async()=>{
   tone(660,.08,'sine',.12);
