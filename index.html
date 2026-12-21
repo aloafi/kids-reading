@@ -25,7 +25,7 @@
   --red:#ff4b4b;--red-d:#ea2b2b;--red-l:#ffdfe0;--gold:#ffc800;--gold-d:#e5a000;--orange:#ff9600;--purple:#ce82ff;
   --ink:#3c3c3c;--ink2:#777;--line:#e5e5e5;--line-d:#cecece;--bg:#fff;--soft:#f7f7f7;
   --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.4,.5,1);
-  --u:clamp(10px,min(2.6vw,1.55vh),18px);
+  --u:clamp(10px,min(2.6vw,1.9vh),22px);
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);
 }
 *{box-sizing:border-box;min-width:0;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -219,10 +219,22 @@ svg{display:block}
 .sheet .fb{display:flex;align-items:center;gap:calc(var(--u)*1.2);max-width:760px;width:100%;margin:0 auto}
 .sheet .sara{width:calc(var(--u)*11);height:calc(var(--u)*9.3)}
 .sheet h3{font-size:calc(var(--u)*2.6)}
-.sheet.ok h3{color:var(--green-d)}.sheet.no h3{color:var(--red-d)}
+.sheet.ok h3,.sheet.ok p{color:var(--green-d)}.sheet.no h3{color:var(--red-d)}
 .sheet p{font-size:calc(var(--u)*1.9);color:var(--red-d);font-weight:600}
 .sheet .b3{width:100%;max-width:520px;margin:0 auto}
 
+/* wide, short screens (iPad on its side): give the lesson the height it needs */
+@media (orientation:landscape) and (max-height:900px){
+  .card .ttl{display:none}
+  .talkrow{margin-bottom:calc(var(--u)*.6)}
+  .talkrow .sara{width:calc(var(--u)*10);height:calc(var(--u)*8.5)}
+  .big{width:min(30vh,320px);font-size:min(20vh,220px)}
+  .ex .em{font-size:calc(var(--u)*3.6)}.ex .w{font-size:calc(var(--u)*3.2)}
+  .tiles .tile{width:min(22vh,190px);font-size:min(13vh,120px)}
+  .row3 .tile{aspect-ratio:auto;height:min(42vh,300px)}
+  .pic{--p:min(20vh,200px)}.pic.sm{--p:min(13vh,160px)}
+  .hero{flex-direction:row}
+}
 /* ================= RESULT ================= */
 #result{align-items:center;justify-content:center;gap:calc(var(--u)*2);padding:calc(var(--safe-t) + var(--u)*2) calc(var(--u)*2.4) calc(var(--safe-b) + var(--u)*2)}
 #result .sara{width:min(70vw,40vh,360px);height:min(58vw,33vh,300px)}
